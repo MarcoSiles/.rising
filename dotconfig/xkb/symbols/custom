@@ -1,0 +1,17 @@
+partial alphanumeric_keys
+xkb_symbols "acute" {
+    name[Group1] = "US custom International";
+
+    include "us(basic)"
+
+    include "level3(ralt_switch)"
+
+    key <AC01> { [ a, A, aacute, Aacute ] }; // AltGr+Q → á/Á
+    key <AD03> { [ e, E, eacute, Eacute ] }; // AltGr+W → é/É
+    key <AD08> { [ i, I, iacute, Iacute ] }; // AltGr+E → í/Í
+    key <AD09> { [ o, O, oacute, Oacute ] }; // AltGr+R → ó/Ó
+    key <AD07> { [ u, U, uacute, Uacute ] }; // AltGr+T → ú/Ú
+    key <AD06> { [ y, Y, udiaeresis, Udiaeresis] };
+    key <AB06> { [ n, N, ntilde, Ntilde ] }; // AltGr+C → ñ/Ñ
+
+};

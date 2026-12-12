@@ -1,0 +1,287 @@
+
+¡Excelente iniciativa! Migrar a **XKB** es la solución correcta a largo plazo: es más robusto, funciona en Wayland (a diferencia de `xmodmap`) y se integra nativamente con el sistema.
+
+Tu configuración tiene la lógica correcta, pero **te faltan dos pasos cruciales** para que el sistema "vea" y cargue tus archivos desde tu carpeta de usuario (`~/.config/xkb`) en lugar de los del sistema.
+
+Aquí está lo que falta y cómo corregirlo:
+
+### 1. Corregir el archivo de reglas (`~/.config/xkb/rules/evdev`)
+
+Tu archivo actual tiene un error de sintaxis en la inclusión del sistema. Para que funcione sin borrar las reglas originales, debes usar `! include %S/evdev` (donde `%S` apunta a la carpeta del sistema).
+
+Además, la definición de tu opción debe estar **antes** de la inclusión del sistema.
+
+**Contenido correcto para `~/.config/xkb/rules/evdev`:**
+```text
+! option = symbols
+  custom:acute = +us_custom(acute)
+
+! include %S/evdev
+```
+*Nota: Asegúrate de que el nombre `custom:acute` coincida exactamente con lo que usarás en el comando de carga.*
+
+### 2. El problema del archivo XML (`evdev.xml`)
+
+El archivo `~/.config/xkb/rules/evdev.xml` que creaste **solo sirve para que aparezca en menús gráficos** (como la configuración de teclado de GNOME o KDE). **No es necesario para que funcione por línea de comandos** o en i3. De hecho, si está mal formado, puede causar errores de lectura.
+
+Puedes dejarlo como está para intentar que aparezca en menús, pero para que funcione ya, lo importante es el archivo de texto `evdev` (el del paso 1).
+
+### 3. Cómo cargar la configuración (Lo que te faltaba)
+
+A diferencia de `xmodmap`, XKB no se recarga automáticamente al editar los archivos. Tienes que decirle explícitamente al sistema que use tu carpeta local.
+
+Tienes dos opciones para aplicar tu configuración `us_custom(acute)`:
+
+#### Opción A: Carga manual (Para probar ahora mismo)
+Ejecuta este comando en tu terminal. La clave es el flag **`-I $HOME/.config/xkb`** (Include path):
+
+```bash
+setxkbmap -I $HOME/.config/xkb -layout us -variant basic -option custom:acute
+```
+*   `-I`: Añade tu carpeta a la ruta de búsqueda.
+*   `-layout us`: Usa la base estadounidense.
+*   `-option custom:acute`: Aplica tu parche definido en `rules/evdev`.
+
+**Prueba:** Presiona `AltGr` (Alt Derecho) + `a`. Debería salir `á`.
+
+#### Opción B: Integración en i3 (Persistente)
+Para que se cargue automáticamente al iniciar i3, reemplaza tu línea de `xmodmap` en `~/.config/i3/config` por:
+
+```i3
+# Elimina la línea de exec_always de xmodmap
+# Añade esta línea para cargar XKB con tu ruta personalizada
+exec --no-startup-id "setxkbmap -I $HOME/.config/xkb -layout us -option custom:acute"
+```
+
+### 4. Verificación de errores comunes en tu archivo `symbols`
+
+Tu archivo `~/.config/xkb/symbols/us_custom` se ve bien, pero asegúrate de que los nombres de las teclas (`<AD01>`, etc.) coincidan con tu teclado físico.
+*   `<AD01>` es la tecla `q` en un teclado US estándar (fila superior, dedo meñique izquierdo).
+*   En tu código comentado tenías `AltGr+Q`, pero en el activo tienes `key <AD01>` que corresponde a la tecla física `Q`.
+*   Si tu teclado físico es US, `AD01` es `q`, `AD02` es `w`, `AD03` es `e`.
+*   **Ojo:** En tu archivo activo tienes:
+    ```c
+    key <AD01> { [ a, A ], ... }; // Esto mapea la tecla física 'Q' para que escriba 'a'
+    ```
+    Si tu intención es que la tecla física `A` (que es `<AC01>` en notación XKB) escriba `á`, debes cambiar los códigos de tecla.
+
+**Corrección de códigos de tecla (si usas teclado US físico):**
+*   La tecla `A` es `<AC01>`, no `<AD01>`.
+*   La tecla `E` es `<AC02>`.
+*   La tecla `I` es `<AC04>`.
+*   La tecla `O` es `<AC05>`.
+*   La tecla `U` es `<AC06>`.
+*   La tecla `N` es `<AC09>`.
+
+Si tu archivo `us_custom` tiene `<AD01>` (que es la `Q`), al presionar `AltGr + Q` te saldrá `á`, pero al presionar `AltGr + A` (tecla física `<AC01>`) no pasará nada porque no la definiste.
+
+**Versión corregida del archivo `~/.config/xkb/symbols/us_custom` para teclado físico US:**
+
+```c
+partial alphanumeric_keys
+xkb_symbols "acute" {
+    name[Group1] = "US custom International";
+    include "us(basic)"
+
+    // Fila home (AC): a, s, d, f, g, h, j, k, l
+    key <AC01> { [ a, A, aacute, Aacute ] };       // AltGr + A
+    key <AC02> { [ s, S, ssharp, U1E9E ] };        // Opcional: ß
+    key <AC03> { [ d, D ] }; 
+    key <AC04> { [ f, F ] };
+    key <AC05> { [ g, G ] };
+    key <AC06> { [ h, H ] };
+    key <AC07> { [ j, J ] };
+    key <AC08> { [ k, K ] };
+    key <AC09> { [ l, L ] }; 
+    // Corregir para Ñ: La tecla física N es <AC09> en US? No, N es <AC09> en algunos, pero usualmente:
+    // A(<AC01>), S(<AC02>), D(<AC03>), F(<AC04>), G(<AC05>), H(<AC06>), J(<AC07>), K(<AC08>), L(<AC09>), Ñ(<AC10> o <AC09>?)
+    // En US estándar: A,S,D,F,G,H,J,K,L,Ñ(no existe nativo, usualmente al lado de L)
+    // La tecla física 'N' está en la fila inferior (AB): Z,X,C,V,B,N,M
+    key <AB06> { [ n, N, ntilde, Ntilde ] };       // AltGr + N (Tecla física N)
+    
+    // Fila superior (AD): Q,W,E,R,T,Y,U,I,O,P
+    key <AD03> { [ e, E, eacute, Eacute ] };       // AltGr + E
+    key <AD04> { [ i, I, iacute, Iacute ] };       // AltGr + I (Ojo: en US I es AD04? No, I es AD08)
+    
+    // Mapeo correcto fila superior US:
+    // Q(<AD01>), W(<AD02>), E(<AD03>), R(<AD04>), T(<AD05>), Y(<AD06>), U(<AD07>), I(<AD08>), O(<AD09>), P(<AD10>)
+    
+    key <AD03> { [ e, E, eacute, Eacute ] };       // E
+    key <AD08> { [ i, I, iacute, Iacute ] };       // I
+    key <AD09> { [ o, O, oacute, Oacute ] };       // O
+    key <AD07> { [ u, U, uacute, Uacute ] };       // U
+    key <AD06> { [ y, Y, udiaeresis, Udiaeresis ] }; // Y
+    
+    // Activar Alt Derecho como Level3 (AltGr)
+    include "level3(ralt_switch)"
+};
+```
+*(Nota: Los códigos `<ACxx>`, `<ADxx>`, `<ABxx>` dependen estrictamente de la posición física. Te recomiendo usar `xev` para confirmar qué código tiene tu tecla `N` física si `<AB06>` no funciona).*
+
+### Resumen de pasos finales
+
+1.  Asegura que `~/.config/xkb/rules/evdev` tenga el `! include %S/evdev`.
+2.  Ejecuta: `setxkbmap -I $HOME/.config/xkb -layout us -option custom:acute`.
+3.  Si las teclas no coinciden, ajusta los códigos (`<AC01>`, `<AD03>`, etc.) en tu archivo `symbols` basándote en la posición física real de tu teclado.
+
+Esta configuración es **mucho más estable** que `xmodmap` + `xdotool` porque el sistema operativo genera los caracteres directamente, en lugar de simular escritura.
+
+
+
+
+
+
+=========================
+eww config
+=========================
+
+Yes, you can display the current **i3 mode** (e.g., "resize", "default", or custom modes) in an **EWW** bar by using a helper script or tool that listens to i3 IPC events and updates an EWW variable.
+
+## How It Works
+
+EWW does not natively read i3 modes, so you need a bridge script that:
+1.  Subscribes to i3 mode changes via `i3-msg -t subscribe -m '["mode"]'`.
+2.  Updates an EWW variable (e.g., `WM_MODE`) when a mode change occurs.
+3.  Displays this variable in your EWW widget using a `label` or `revealer`.
+
+## Implementation Steps
+
+### 1. Create the Listener Script
+Create a script (e.g., `~/.config/eww/scripts/i3-mode-listener.sh`) that continuously listens for mode updates:
+
+```bash
+#!/usr/bin/env bash
+
+i3-msg -t subscribe -m '["mode"]' | while read -r line; do
+    # Extract the mode name from the JSON response
+    mode=$(echo "$line" | jq -r '.change')
+    # Update the EWW variable
+    eww update WM_MODE="$mode"
+done
+```
+*Make the script executable:* `chmod +x ~/.config/eww/scripts/i3-mode-listener.sh`
+
+### 2. Configure EWW (`eww.yuck`)
+Define the variable and a widget to display it. Using a `revealer` ensures the mode indicator only appears when not in "default" mode.
+
+```yuck
+;; Define the variable with a default value
+(defvar WM_MODE "default")
+
+;; Start the listener script in the background
+(deflisten i3-mode-listener "~/.config/eww/scripts/i3-mode-listener.sh")
+
+;; Widget definition
+(defwidget mode-indicator []
+  (box
+    :class "mode-indicator"
+    (revealer
+      :reveal { WM_MODE != "default" }
+      :transition "slideleft"
+      (label
+        :text WM_MODE
+        :class "mode-text"))))
+```
+
+### 3. Launch the Listener
+Ensure the listener script runs when your EWW bar starts. You can add it to your i3 config or your EWW launch script:
+
+**In `~/.config/i3/config`:**
+```text
+exec_always --no-startup-id ~/.config/eww/scripts/i3-mode-listener.sh
+```
+
+## Result
+When you trigger a mode (e.g., `$mod+r` for resize), the EWW bar will instantly update to show "resize". When you exit the mode, the indicator will slide away or disappear.
+
+
+
+=========================
+eww config
+=========================
+
+Yes, this is absolutely possible in **eww** using the **`(defwidget)`** macro and the special **`(children)`** placeholder. This allows you to create a reusable "chip" container that accepts a list of widgets (like time, volume, brightness) as arguments.
+
+## Creating the Base Chip Widget
+
+You define a custom widget that wraps a `box` (or any container) and inserts the `(children)` placeholder where the passed widgets should render.
+
+### 1. Define the Widget (`eww.yuck`)
+
+```lisp
+;; Define a reusable chip container
+(defwidget chip [?class ?spacing]
+  (box :class "chip-container ${class}"
+       :orientation "h"
+       :spacing "${spacing ?: 5}"
+       :halign "center"
+       :valign "center"
+       ;; This is where the passed widgets (time, volume, etc.) will appear
+       (children)))
+```
+
+*   **`[?class ?spacing]`**: Defines optional arguments. The `?` makes them optional, allowing you to call `(chip)` without them if you have defaults.
+*   **`(children)`**: The magic keyword that renders whatever widgets you pass inside the chip tag.
+
+### 2. Using the Chip Widget
+
+You can now instantiate your chip and pass a list of widgets directly inside it, exactly as you envisioned:
+
+```lisp
+;; Usage example inside a window or another widget
+(box :orientation "h" :spacing 10
+  ;; Chip 1: Time only
+  (chip :class "time-chip"
+    (label :text " ${time}"))
+
+  ;; Chip 2: Multiple widgets (Volume + Brightness)
+  (chip :class "system-chip" :spacing 8
+    (label :text " ${volume}")
+    (label :text " ${brightness}"))
+    
+  ;; Chip 3: Complex layout
+  (chip :class "mixed-chip"
+    (box :orientation "h"
+      (label :text "CPU")
+      (progressbar :value "${cpu_avg}"))))
+```
+
+## Advanced: Accessing Specific Children
+
+If your chip logic requires treating the first, second, or third child differently (e.g., adding a separator between them), you can use **`(children :nth <index>)`**:
+
+```lisp
+(defwidget chip-with-separators []
+  (box :orientation "h"
+    ;; Render the first child
+    (children :nth 0)
+    ;; Add a custom separator
+    (label :text " | " :class "separator")
+    ;; Render the second child
+    (children :nth 1)))
+```
+
+*Note: When using `:nth`, you must pass the exact number of children expected, or eww may throw an error for missing indices.*
+
+## Styling the Chip (`eww.scss`)
+
+Since the chip is just a box with a class, you can style it easily in your SCSS file to look like a "pill" or "chip":
+
+```scss
+.chip-container {
+  background-color: #2a2a2a;
+  border-radius: 12px;
+  padding: 4px 10px;
+  margin: 2px 5px;
+  border: 1px solid #444;
+
+  // Optional: Hover effects
+  &:hover {
+    background-color: #3a3a3a;
+    border-color: #666;
+  }
+}
+```
+
+
+

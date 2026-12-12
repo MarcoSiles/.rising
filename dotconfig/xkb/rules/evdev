@@ -1,0 +1,4 @@
+! option = symbols
+  custom:acute = +custom(acute)
+
+! include %S/evdev

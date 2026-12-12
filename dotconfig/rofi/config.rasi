@@ -1,0 +1,36 @@
+configuration {
+    modi:                       "drun,run,window";
+    show-icons:                 true;
+    icon-theme:                 "Gruvbox-Plus-Dark";
+    display-drun:               "";
+    display-run:                "";
+    display-window:             "";
+    drun-display-format:        "{name}";
+    window-format:              "{w} · {c} · {t}";
+}
+
+@theme "ib"
+
+// color pallete
+* {
+    font:            "IosevkaTerm  Nerd Font Medium 10";
+    background:      #1c1c1c;
+    background-alt:  #3c3836;
+    foreground:      #fbf1c7;
+    foreground-alt:  #ebdbb2;
+    selected:        #83a598;
+    active:          #458588;
+    urgent:          #83a598;
+    // background:                  #13121C;
+    // background-alt:              #19182180;
+    // foreground:                  #E7E2FF;
+    // selected:                    #9DA7FF;
+    // active:                      #FFA9E2;
+    // urgent:                      #FF6E84;
+}
+
+// theme image (image height is set via y-padding)
+inputbar {
+    background-image:            url("~/Pictures/Wave-Blue-Background.jpg", width);
+    padding:                     55px 60px;
+}

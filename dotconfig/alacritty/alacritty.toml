@@ -1,0 +1,36 @@
+[font]
+size = 12.0
+normal = { family = "IosevkaTerm NF", style = "Regular", }
+bold = { family = "IosevkaTerm NF", style = "Bold", }
+italic = { family = "IosevkaTerm NF", style = "Italic", }
+
+# [font.bold_italic]
+# family = "IosevkaTerm Nerd Font",
+# style = "Bold Italic",
+
+[colors]
+primary = {
+  background = "#1C1C1C",
+  foreground = "#fbf1c7",
+}
+
+normal = {
+  black = "#1C1C1C",
+  red = "#cc241d",
+  green = "#98971a",
+  yellow = "#d79921",
+  blue = "#458588",
+  magenta = "#b16286",
+  cyan = "#689d6a",
+  white = "#fbf1c7",
+}
+bright = {
+  black = "#928374",
+  red = "#9d0006",
+  green = "#79740e",
+  yellow = "#b57614",
+  blue = "#076678",
+  magenta = "#8f3f71",
+  cyan = "#427b58",
+  white = "#d8d8d8",
+}
